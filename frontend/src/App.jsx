@@ -1,9 +1,22 @@
+import {
+  AuthenticatedTemplate,
+  UnauthenticatedTemplate,
+} from "@azure/msal-react";
+
+import Login from "./pages/login/Login";
+import Home from "./pages/home/Home";
+
 function App() {
   return (
-    <main>
-      <h1>Pedidos360</h1>
-      <p>Proyecto Cloud Native - DSY1107</p>
-    </main>
+    <>
+      <AuthenticatedTemplate>
+        <Home />
+      </AuthenticatedTemplate>
+
+      <UnauthenticatedTemplate>
+        <Login />
+      </UnauthenticatedTemplate>
+    </>
   );
 }
 
