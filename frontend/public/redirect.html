@@ -1,0 +1,16 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Procesando autenticación</title>
+  </head>
+  <body>
+    <p>Procesando autenticación...</p>
+
+    <script type="module">
+      import { broadcastResponseToMainFrame } from "/node_modules/@azure/msal-browser/dist/redirect-bridge/index.js";
+
+      broadcastResponseToMainFrame();
+    </script>
+  </body>
+</html>
