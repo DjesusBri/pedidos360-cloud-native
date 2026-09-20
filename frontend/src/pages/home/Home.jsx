@@ -1,22 +1,32 @@
 import { useState } from "react";
 import { useMsal } from "@azure/msal-react";
+
 import { loginRequest } from "../../auth/msalConfig";
 import { decodeJwt } from "../../services/tokenService";
+
+import {
+  callPrivateEndpoint,
+  callPedidosEndpoint,
+  callPedidosWriteEndpoint,
+} from "../../services/apiService";
+
 import "../../styles/home/home.css";
-import { callPrivateEndpoint, callPedidosEndpoint, } from "../../services/apiService";
 
 function Home() {
   const { instance, accounts } = useMsal();
 
   const [tokenClaims, setTokenClaims] = useState(null);
+  const [apiMessage, setApiMessage] = useState("");
 
   const user = accounts[0];
 
-  const handleLogout = () => {
-    instance.logoutRedirect();
+  const handleLogout = async () => {
+    try {
+      await instance.logoutRedirect();
+    } catch (error) {
+      console.error("Error al cerrar sesión:", error);
+    }
   };
-
-  const [apiMessage, setApiMessage] = useState("");
 
   const handleGetToken = async () => {
     try {
@@ -38,24 +48,33 @@ function Home() {
 
   const testPrivateEndpoint = async () => {
     try {
-        const result = await callPrivateEndpoint(instance, user);
-        setApiMessage(result);
+      const result = await callPrivateEndpoint(instance, user);
+      setApiMessage(result);
     } catch (error) {
-        console.error(error);
-        setApiMessage("Error al consumir endpoint privado");
+      console.error("Error endpoint privado:", error);
+      setApiMessage("Error al consumir endpoint privado");
     }
-    };
+  };
 
-    const testPedidosEndpoint = async () => {
+  const testPedidosEndpoint = async () => {
     try {
-        const result = await callPedidosEndpoint(instance, user);
-        setApiMessage(result);
+      const result = await callPedidosEndpoint(instance, user);
+      setApiMessage(result);
     } catch (error) {
-        console.error(error);
-        setApiMessage("Error al consumir endpoint de pedidos");
+      console.error("Error pedidos.read:", error);
+      setApiMessage("Error al consumir endpoint de pedidos");
     }
-    };
-  
+  };
+
+  const testPedidosWriteEndpoint = async () => {
+    try {
+      const result = await callPedidosWriteEndpoint(instance, user);
+      setApiMessage(result);
+    } catch (error) {
+      console.error("Error pedidos.write:", error);
+      setApiMessage("Error al validar pedidos.write");
+    }
+  };
 
   return (
     <div className="home-container">
@@ -76,7 +95,10 @@ function Home() {
           </div>
         )}
 
-        <button className="token-button" onClick={handleGetToken}>
+        <button
+          className="token-button"
+          onClick={handleGetToken}
+        >
           Obtener Access Token
         </button>
 
@@ -97,27 +119,44 @@ function Home() {
             </p>
 
             <p>
-              <strong>Scopes:</strong> {tokenClaims.scp || "Sin scopes"}
+              <strong>Scopes:</strong>{" "}
+              {tokenClaims.scp || "Sin scopes"}
             </p>
           </div>
         )}
 
-        <button className="token-button" onClick={testPrivateEndpoint}>
-            Probar endpoint privado
-            </button>
+        <button
+          className="token-button"
+          onClick={testPrivateEndpoint}
+        >
+          Probar endpoint privado
+        </button>
 
-            <button className="token-button" onClick={testPedidosEndpoint}>
-            Probar endpoint pedidos
-            </button>
+        <button
+          className="token-button"
+          onClick={testPedidosEndpoint}
+        >
+          Probar scope pedidos.read
+        </button>
 
-            {apiMessage && (
-            <div className="claims-container">
-                <strong>Respuesta del BFF:</strong>
-                <p>{apiMessage}</p>
-            </div>
-            )}
+        <button
+          className="token-button"
+          onClick={testPedidosWriteEndpoint}
+        >
+          Probar scope pedidos.write
+        </button>
 
-        <button className="logout-button" onClick={handleLogout}>
+        {apiMessage && (
+          <div className="claims-container">
+            <strong>Respuesta del BFF:</strong>
+            <p>{apiMessage}</p>
+          </div>
+        )}
+
+        <button
+          className="logout-button"
+          onClick={handleLogout}
+        >
           Cerrar sesión
         </button>
       </div>

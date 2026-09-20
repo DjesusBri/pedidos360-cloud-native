@@ -41,3 +41,24 @@ export async function callPedidosEndpoint(instance, account) {
 
   return response.text();
 }
+
+export async function callPedidosWriteEndpoint(instance, account) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(`${API_URL}/api/pedidos/test`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.accessToken}`,
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.text();
+}
