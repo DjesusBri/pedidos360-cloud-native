@@ -1,0 +1,46 @@
+# IntelliJ / IDE
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Frontend React / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+
+# Maven / Spring Boot
+bff/target/
+productos-service/target/
+pedidos-service/target/
+
+# Variables de entorno / secretos
+.env
+*.env
+
+# Logs
+*.log
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+.idea/
+*.iml
+
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+
+bff/target/
+productos-service/target/
+pedidos-service/target/
+
+.env
+*.env
+*.log
+.DS_Store
+Thumbs.db
