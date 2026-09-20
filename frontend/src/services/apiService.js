@@ -62,3 +62,43 @@ export async function callPedidosWriteEndpoint(instance, account) {
 
   return response.text();
 }
+
+export async function getProductosFromBff(instance, account) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(`${API_URL}/api/bff/productos`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function getPedidosFromBff(instance, account) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(`${API_URL}/api/bff/pedidos`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}

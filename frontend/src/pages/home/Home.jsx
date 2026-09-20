@@ -4,13 +4,15 @@ import { useMsal } from "@azure/msal-react";
 import { loginRequest } from "../../auth/msalConfig";
 import { decodeJwt } from "../../services/tokenService";
 
+import "../../styles/home/home.css";
+
 import {
   callPrivateEndpoint,
   callPedidosEndpoint,
   callPedidosWriteEndpoint,
+  getProductosFromBff,
+  getPedidosFromBff,
 } from "../../services/apiService";
-
-import "../../styles/home/home.css";
 
 function Home() {
   const { instance, accounts } = useMsal();
@@ -73,6 +75,26 @@ function Home() {
     } catch (error) {
       console.error("Error pedidos.write:", error);
       setApiMessage("Error al validar pedidos.write");
+    }
+  };
+
+  const testProductosBff = async () => {
+    try {
+      const result = await getProductosFromBff(instance, user);
+      setApiMessage(JSON.stringify(result, null, 2));
+    } catch (error) {
+      console.error(error);
+      setApiMessage("Error al obtener productos desde el BFF");
+    }
+  };
+
+  const testPedidosBff = async () => {
+    try {
+      const result = await getPedidosFromBff(instance, user);
+      setApiMessage(JSON.stringify(result, null, 2));
+    } catch (error) {
+      console.error(error);
+      setApiMessage("Error al obtener pedidos desde el BFF");
     }
   };
 
@@ -152,6 +174,14 @@ function Home() {
             <p>{apiMessage}</p>
           </div>
         )}
+
+        <button className="token-button" onClick={testProductosBff}>
+          Obtener productos desde BFF
+        </button>
+
+        <button className="token-button" onClick={testPedidosBff}>
+          Obtener pedidos desde BFF
+        </button>
 
         <button
           className="logout-button"
