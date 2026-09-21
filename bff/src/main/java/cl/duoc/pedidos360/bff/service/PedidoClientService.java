@@ -1,6 +1,10 @@
 package cl.duoc.pedidos360.bff.service;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -24,5 +28,38 @@ public class PedidoClientService {
                 .uri(pedidosServiceUrl + "/api/pedidos")
                 .retrieve()
                 .body(String.class);
+    }
+
+    public ResponseEntity<String> obtenerPedido(Long id) {
+        return restClient
+                .get()
+                .uri(pedidosServiceUrl + "/api/pedidos/" + id)
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    public ResponseEntity<String> crearPedido(
+            Map<String, Object> pedido) {
+
+        return restClient
+                .post()
+                .uri(pedidosServiceUrl + "/api/pedidos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(pedido)
+                .retrieve()
+                .toEntity(String.class);
+    }
+
+    public ResponseEntity<String> actualizarPedido(
+            Long id,
+            Map<String, Object> pedido) {
+
+        return restClient
+                .put()
+                .uri(pedidosServiceUrl + "/api/pedidos/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(pedido)
+                .retrieve()
+                .toEntity(String.class);
     }
 }

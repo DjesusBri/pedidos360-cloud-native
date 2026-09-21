@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 import cl.duoc.pedidos360.bff.service.PedidoClientService;
 import cl.duoc.pedidos360.bff.service.ProductoClientService;
 
@@ -66,5 +71,29 @@ public class BffController {
     @GetMapping("/pedidos")
     public String obtenerPedidos() {
         return pedidoClientService.listarPedidos();
+    }
+        @PreAuthorize("hasAuthority('SCOPE_pedidos.read')")
+    @GetMapping("/pedidos/{id}")
+    public ResponseEntity<String> obtenerPedido(
+            @PathVariable Long id) {
+
+        return pedidoClientService.obtenerPedido(id);
+    }
+
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.write')")
+    @PostMapping("/pedidos")
+    public ResponseEntity<String> crearPedido(
+            @RequestBody Map<String, Object> pedido) {
+
+        return pedidoClientService.crearPedido(pedido);
+    }
+
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.write')")
+    @PutMapping("/pedidos/{id}")
+    public ResponseEntity<String> actualizarPedido(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> pedido) {
+
+        return pedidoClientService.actualizarPedido(id, pedido);
     }
 }

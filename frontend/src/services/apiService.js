@@ -154,7 +154,91 @@ export async function eliminarProductoFromBff(
 
   return true;
 }
+export async function getPedidoByIdFromBff(
+  instance,
+  account,
+  id
+) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
 
+  const response = await fetch(
+    `${API_URL}/api/bff/pedidos/${id}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${tokenResponse.accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function crearPedidoFromBff(
+  instance,
+  account,
+  pedido
+) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(
+    `${API_URL}/api/bff/pedidos`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${tokenResponse.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(pedido),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function actualizarPedidoFromBff(
+  instance,
+  account,
+  id,
+  pedido
+) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(
+    `${API_URL}/api/bff/pedidos/${id}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${tokenResponse.accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(pedido),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
 export async function getPedidosFromBff(instance, account) {
   const tokenResponse = await instance.acquireTokenSilent({
     ...loginRequest,
