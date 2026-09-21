@@ -374,4 +374,122 @@
   .pedido-card {
     padding: 1.3rem;
   }
+  .pedido-form select {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  font-size: 0.95rem;
+}
+
+.agregar-item-btn {
+  grid-column: 1 / -1;
+  padding: 0.8rem;
+
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+
+  background: #eff6ff;
+  color: #1d4ed8;
+
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.producto-info-pedido {
+  display: flex;
+  gap: 2rem;
+
+  margin-top: 1rem;
+  padding: 1rem;
+
+  border-radius: 8px;
+  background: #f8fafc;
+
+  color: #64748b;
+}
+
+.resumen-pedido {
+  margin-top: 1.5rem;
+
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1.5rem;
+}
+
+.item-pedido-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0.9rem 0;
+
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.item-pedido-row div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.item-pedido-row span {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.item-pedido-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.item-pedido-right button {
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+
+  padding: 0.4rem 0.65rem;
+
+  background: #fef2f2;
+  color: #dc2626;
+
+  cursor: pointer;
+}
+
+.pedido-total-final {
+  display: flex;
+  justify-content: space-between;
+
+  padding: 1.2rem 0;
+
+  font-size: 1.2rem;
+}
+
+.pedido-total-final strong {
+  color: #1e3a8a;
+}
+
+.detalle-productos {
+  margin-top: 1.5rem;
+}
+
+.detalle-productos h4 {
+  color: #1e3a8a;
+}
+
+.detalle-item {
+  display: grid;
+
+  grid-template-columns:
+    2fr 1fr 1fr;
+
+  gap: 1rem;
+
+  padding: 0.8rem;
+
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.detalle-item strong {
+  text-align: right;
+}
 }

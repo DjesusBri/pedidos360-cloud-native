@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import cl.duoc.pedidos360.productos.dto.DescontarStockRequest;
+
 import cl.duoc.pedidos360.productos.model.Producto;
 import cl.duoc.pedidos360.productos.service.ProductoService;
 import jakarta.validation.Valid;
@@ -55,6 +57,19 @@ public class ProductoController {
         return productoService.actualizarProducto(id, producto)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+        @PutMapping("/{id}/descontar-stock")
+    public ResponseEntity<Producto> descontarStock(
+            @PathVariable Long id,
+            @Valid @RequestBody DescontarStockRequest request) {
+
+        Producto producto =
+                productoService.descontarStock(
+                        id,
+                        request.getCantidad()
+                );
+
+        return ResponseEntity.ok(producto);
     }
 
     @DeleteMapping("/{id}")

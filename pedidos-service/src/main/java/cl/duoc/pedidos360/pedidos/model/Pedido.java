@@ -13,6 +13,12 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.OneToMany;
+
 @Entity
 @Table(name = "pedidos")
 public class Pedido {
@@ -37,6 +43,12 @@ public class Pedido {
     @NotBlank
     @Column(nullable = false)
     private String usuario;
+    @OneToMany(
+        mappedBy = "pedido",
+        cascade = CascadeType.ALL,
+        orphanRemoval = true
+)
+    private List<ItemPedido> items = new ArrayList<>();
 
     public Pedido() {
     }
@@ -87,5 +99,26 @@ public class Pedido {
 
     public void setUsuario(String usuario) {
         this.usuario = usuario;
+    }
+    public List<ItemPedido> getItems() {
+    return items;
+}
+
+    public void setItems(List<ItemPedido> items) {
+        this.items = items;
+
+        if (this.items != null) {
+            this.items.forEach(item -> item.setPedido(this));
+        }
+    }
+
+    public void agregarItem(ItemPedido item) {
+        items.add(item);
+        item.setPedido(this);
+    }
+
+    public void eliminarItem(ItemPedido item) {
+        items.remove(item);
+        item.setPedido(null);
     }
 }

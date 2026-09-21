@@ -8,6 +8,10 @@ import org.springframework.stereotype.Service;
 import cl.duoc.pedidos360.productos.model.Producto;
 import cl.duoc.pedidos360.productos.repository.ProductoRepository;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
 @Service
 public class ProductoService {
 
@@ -48,5 +52,36 @@ public class ProductoService {
 
         productoRepository.deleteById(id);
         return true;
+    }
+        @Transactional
+    public Producto descontarStock(Long id, Integer cantidad) {
+
+        if (cantidad == null || cantidad <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "La cantidad debe ser mayor a 0"
+            );
+        }
+
+        Producto producto = productoRepository.findById(id)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Producto no encontrado"
+                        )
+                );
+
+        if (producto.getStock() < cantidad) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Stock insuficiente para " + producto.getNombre()
+            );
+        }
+
+        producto.setStock(
+                producto.getStock() - cantidad
+        );
+
+        return productoRepository.save(producto);
     }
 }

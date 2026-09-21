@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import cl.duoc.pedidos360.pedidos.dto.CrearPedidoRequest;
 import cl.duoc.pedidos360.pedidos.model.Pedido;
 import cl.duoc.pedidos360.pedidos.service.PedidoService;
 import jakarta.validation.Valid;
@@ -41,11 +42,17 @@ public class PedidoController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PostMapping
-    public ResponseEntity<Pedido> crearPedido(@Valid @RequestBody Pedido pedido) {
-        Pedido pedidoCreado = pedidoService.crearPedido(pedido);
-        return ResponseEntity.status(HttpStatus.CREATED).body(pedidoCreado);
-    }
+        @PostMapping
+        public ResponseEntity<Pedido> crearPedido(
+                @Valid @RequestBody CrearPedidoRequest request) {
+
+            Pedido pedidoCreado =
+                    pedidoService.crearPedido(request);
+
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(pedidoCreado);
+        }
 
     @PutMapping("/{id}")
     public ResponseEntity<Pedido> actualizarPedido(
