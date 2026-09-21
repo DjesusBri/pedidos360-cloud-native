@@ -69,13 +69,6 @@ public class PedidoService {
                 );
             }
 
-            /*
-             * Validamos ahora para no permitir crear un pedido
-             * evidentemente imposible.
-             *
-             * De todas formas, al ACEPTAR volveremos a revisar
-             * el stock porque podría haber cambiado.
-             */
             if (producto.getStock() < itemRequest.getCantidad()) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -121,24 +114,14 @@ public class PedidoService {
                 String nuevoEstado =
                         pedidoActualizado.getEstado();
 
-                /*
-                 * Cuando un pedido pasa por primera vez
-                 * de CREADO a ACEPTADO:
-                 *
-                 * 1. Validamos nuevamente todo el stock.
-                 * 2. Si todo alcanza, descontamos.
-                 */
+
                 if (
                     "CREADO".equals(estadoActual)
                     &&
                     "ACEPTADO".equals(nuevoEstado)
                 ) {
 
-                    /*
-                     * PRIMERA PASADA:
-                     * comprobar todos los productos antes
-                     * de descontar ninguno.
-                     */
+
                     for (ItemPedido item :
                             pedido.getItems()) {
 
@@ -161,10 +144,6 @@ public class PedidoService {
                         }
                     }
 
-                    /*
-                     * SEGUNDA PASADA:
-                     * ahora sí descontamos.
-                     */
                     for (ItemPedido item :
                             pedido.getItems()) {
 
