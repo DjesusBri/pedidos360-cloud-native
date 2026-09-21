@@ -83,6 +83,78 @@ export async function getProductosFromBff(instance, account) {
   return response.json();
 }
 
+export async function crearProductoFromBff(instance, account, producto) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(`${API_URL}/api/bff/productos`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(producto),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+export async function actualizarProductoFromBff(
+  instance,
+  account,
+  id,
+  producto
+) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(`${API_URL}/api/bff/productos/${id}`, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(producto),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
+export async function eliminarProductoFromBff(
+  instance,
+  account,
+  id
+) {
+  const tokenResponse = await instance.acquireTokenSilent({
+    ...loginRequest,
+    account,
+  });
+
+  const response = await fetch(`${API_URL}/api/bff/productos/${id}`, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${tokenResponse.accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Error HTTP ${response.status}`);
+  }
+
+  return true;
+}
+
 export async function getPedidosFromBff(instance, account) {
   const tokenResponse = await instance.acquireTokenSilent({
     ...loginRequest,

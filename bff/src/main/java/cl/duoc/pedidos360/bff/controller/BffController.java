@@ -1,9 +1,18 @@
 package cl.duoc.pedidos360.bff.controller;
 
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 
 import cl.duoc.pedidos360.bff.service.PedidoClientService;
 import cl.duoc.pedidos360.bff.service.ProductoClientService;
@@ -27,6 +36,30 @@ public class BffController {
     @GetMapping("/productos")
     public String obtenerProductos() {
         return productoClientService.listarProductos();
+    }
+
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.write')")
+    @PostMapping("/productos")
+    public ResponseEntity<String> crearProducto(
+            @RequestBody Map<String, Object> producto) {
+
+        return productoClientService.crearProducto(producto);
+    }
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.write')")
+    @PutMapping("/productos/{id}")
+    public ResponseEntity<String> actualizarProducto(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> producto) {
+
+        return productoClientService.actualizarProducto(id, producto);
+    }
+
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.write')")
+    @DeleteMapping("/productos/{id}")
+    public ResponseEntity<Void> eliminarProducto(
+            @PathVariable Long id) {
+
+        return productoClientService.eliminarProducto(id);
     }
 
     @PreAuthorize("hasAuthority('SCOPE_pedidos.read')")

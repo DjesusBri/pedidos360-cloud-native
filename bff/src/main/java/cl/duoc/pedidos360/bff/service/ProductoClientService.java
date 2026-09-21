@@ -1,6 +1,10 @@
 package cl.duoc.pedidos360.bff.service;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -24,5 +28,36 @@ public class ProductoClientService {
                 .uri(productosServiceUrl + "/api/productos")
                 .retrieve()
                 .body(String.class);
+    }
+
+    public ResponseEntity<String> crearProducto(Map<String, Object> producto) {
+        return restClient
+                .post()
+                .uri(productosServiceUrl + "/api/productos")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(producto)
+                .retrieve()
+                .toEntity(String.class);
+    }
+    public ResponseEntity<String> actualizarProducto(
+        Long id,
+        Map<String, Object> producto) {
+
+    return restClient
+            .put()
+            .uri(productosServiceUrl + "/api/productos/" + id)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(producto)
+            .retrieve()
+            .toEntity(String.class);
+}
+
+    public ResponseEntity<Void> eliminarProducto(Long id) {
+
+        return restClient
+                .delete()
+                .uri(productosServiceUrl + "/api/productos/" + id)
+                .retrieve()
+                .toBodilessEntity();
     }
 }
