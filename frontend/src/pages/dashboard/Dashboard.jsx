@@ -4,26 +4,71 @@ import { useNavigate } from "react-router-dom";
 
 import { loginRequest } from "../../auth/msalConfig";
 import { decodeJwt } from "../../services/tokenService";
-import { getAuthInfoFromBff } from "../../services/apiService";
+import { useAuthorization } from "../../auth/useAuthorization";
 
 import "../../styles/dashboard/dashboard.css";
 
 function Dashboard() {
   const { instance, accounts } = useMsal();
+
   const navigate = useNavigate();
 
   const user = accounts[0];
 
-  const [securityDetail, setSecurityDetail] = useState(null);
-  const [tokenClaims, setTokenClaims] = useState(null);
-  const [securityError, setSecurityError] = useState("");
-  const [authInfo, setAuthInfo] = useState(null);
+  const {
+    authInfo,
+    roles,
+    tieneRol,
+    cargandoRol,
+    errorRol,
+    recargarRoles,
+  } = useAuthorization();
+
+  const [securityDetail, setSecurityDetail] =
+    useState(null);
+
+  const [tokenClaims, setTokenClaims] =
+    useState(null);
+
+  const [securityError, setSecurityError] =
+    useState("");
+
+  const esAdmin =
+    tieneRol("ADMIN");
+
+  const esOperador =
+    tieneRol("OPERADOR");
+
+  const esCliente =
+    tieneRol("CLIENTE");
+
+  const tieneAlgunRol =
+    roles.length > 0;
+
+  const obtenerNombreRol = () => {
+    if (esAdmin) {
+      return "Administrador";
+    }
+
+    if (esOperador) {
+      return "Operador";
+    }
+
+    if (esCliente) {
+      return "Cliente";
+    }
+
+    return "Sin rol asignado";
+  };
 
   const handleLogout = async () => {
     try {
       await instance.logoutRedirect();
     } catch (error) {
-      console.error("Error al cerrar sesión:", error);
+      console.error(
+        "Error al cerrar sesión:",
+        error
+      );
     }
   };
 
@@ -31,18 +76,25 @@ function Dashboard() {
     try {
       setSecurityError("");
 
-      const response = await instance.acquireTokenSilent({
-        ...loginRequest,
-        account: user,
-      });
+      const response =
+        await instance.acquireTokenSilent({
+          ...loginRequest,
+          account: user,
+        });
 
-      const claims = decodeJwt(response.accessToken);
+      const claims =
+        decodeJwt(
+          response.accessToken
+        );
 
       setTokenClaims(claims);
 
       return claims;
     } catch (error) {
-      console.error("Error obteniendo token:", error);
+      console.error(
+        "Error obteniendo token:",
+        error
+      );
 
       setSecurityError(
         "No fue posible obtener el Access Token."
@@ -52,44 +104,23 @@ function Dashboard() {
     }
   };
 
-  const getAuthInfo = async () => {
-    try {
+  const handleSecurityDetail =
+    async (detail) => {
+
+      setSecurityDetail(detail);
       setSecurityError("");
 
-      const info = await getAuthInfoFromBff(
-        instance,
-        user
-      );
+      if (
+        detail === "jwt" ||
+        detail === "scopes"
+      ) {
+        await getTokenClaims();
+      }
 
-      setAuthInfo(info);
-
-      return info;
-    } catch (error) {
-      console.error(
-        "Error obteniendo información de autorización:",
-        error
-      );
-
-      setSecurityError(
-        "No fue posible obtener los roles desde el BFF."
-      );
-
-      return null;
-    }
-  };
-
-  const handleSecurityDetail = async (detail) => {
-    setSecurityDetail(detail);
-    setSecurityError("");
-
-    if (detail === "jwt" || detail === "scopes") {
-      await getTokenClaims();
-    }
-
-    if (detail === "roles") {
-      await getAuthInfo();
-    }
-  };
+      if (detail === "roles") {
+        await recargarRoles();
+      }
+    };
 
   const formatExpiration = (exp) => {
     if (!exp) {
@@ -106,7 +137,10 @@ function Dashboard() {
       <header className="dashboard-header">
         <div>
           <h1>Pedidos360</h1>
-          <p>Plataforma de gestión de pedidos</p>
+
+          <p>
+            Plataforma de gestión de pedidos
+          </p>
         </div>
 
         <button
@@ -130,60 +164,146 @@ function Dashboard() {
           <p>
             {user?.username}
           </p>
-        </section>
 
-        <section className="modules-grid">
-          <article className="module-card">
-            <div className="module-icon">
-              📦
-            </div>
-
-            <h3>Productos</h3>
-
-            <p>
-              Consulta y administra los productos
-              disponibles en Pedidos360.
-            </p>
-
-            <button
-              onClick={() =>
-                navigate("/productos")
+          {!cargandoRol && (
+            <div
+              className={
+                tieneAlgunRol
+                  ? "role-badge"
+                  : "role-badge role-badge-empty"
               }
             >
-              Ir a productos
-            </button>
-          </article>
-
-          <article className="module-card">
-            <div className="module-icon">
-              🧾
+              Rol: {obtenerNombreRol()}
             </div>
-
-            <h3>Pedidos</h3>
-
-            <p>
-              Revisa y administra los pedidos
-              registrados en la plataforma.
-            </p>
-
-            <button
-              onClick={() =>
-                navigate("/pedidos")
-              }
-            >
-              Ir a pedidos
-            </button>
-          </article>
+          )}
         </section>
+
+        {cargandoRol && (
+          <div className="role-message">
+            Verificando rol del usuario...
+          </div>
+        )}
+
+        {!cargandoRol &&
+          errorRol && (
+            <div className="role-warning">
+              {errorRol}
+            </div>
+          )}
+
+        {!cargandoRol &&
+          !tieneAlgunRol && (
+            <div className="role-warning">
+              <strong>
+                Usuario sin rol asignado.
+              </strong>
+
+              <p>
+                La cuenta está autenticada
+                correctamente, pero Microsoft
+                Entra ID todavía no ha enviado
+                un rol de administrador,
+                operador o cliente.
+              </p>
+
+              <p>
+                Cuando se configure el rol,
+                cierra sesión y vuelve a
+                iniciar sesión.
+              </p>
+            </div>
+          )}
+
+        {!cargandoRol &&
+          tieneAlgunRol && (
+            <section className="modules-grid">
+
+              {esAdmin && (
+                <article className="module-card">
+                  <div className="module-icon">
+                    📦
+                  </div>
+
+                  <h3>
+                    Productos
+                  </h3>
+
+                  <p>
+                    Administra productos,
+                    precios y stock disponible.
+                  </p>
+
+                  <button
+                    onClick={() =>
+                      navigate(
+                        "/productos"
+                      )
+                    }
+                  >
+                    Gestionar productos
+                  </button>
+                </article>
+              )}
+
+              {(esAdmin ||
+                esOperador ||
+                esCliente) && (
+                <article className="module-card">
+                  <div className="module-icon">
+                    🧾
+                  </div>
+
+                  <h3>
+                    Pedidos
+                  </h3>
+
+                  {esAdmin && (
+                    <p>
+                      Consulta y administra los
+                      pedidos registrados.
+                    </p>
+                  )}
+
+                  {esOperador && (
+                    <p>
+                      Crea pedidos y gestiona
+                      sus estados.
+                    </p>
+                  )}
+
+                  {esCliente && (
+                    <p>
+                      Crea pedidos y consulta
+                      el estado de tus compras.
+                    </p>
+                  )}
+
+                  <button
+                    onClick={() =>
+                      navigate(
+                        "/pedidos"
+                      )
+                    }
+                  >
+                    Ir a pedidos
+                  </button>
+                </article>
+              )}
+            </section>
+          )}
 
         <section className="security-section">
-          <h3>Estado de seguridad</h3>
+          <h3>
+            Estado de seguridad
+          </h3>
 
           <div className="security-grid">
             <button
               className="security-item security-button"
               onClick={() =>
-                handleSecurityDetail("entra")
+                handleSecurityDetail(
+                  "entra"
+                )
               }
             >
               ✓ Microsoft Entra ID
@@ -192,7 +312,9 @@ function Dashboard() {
             <button
               className="security-item security-button"
               onClick={() =>
-                handleSecurityDetail("session")
+                handleSecurityDetail(
+                  "session"
+                )
               }
             >
               ✓ Sesión autenticada
@@ -201,7 +323,9 @@ function Dashboard() {
             <button
               className="security-item security-button"
               onClick={() =>
-                handleSecurityDetail("jwt")
+                handleSecurityDetail(
+                  "jwt"
+                )
               }
             >
               ✓ JWT
@@ -210,7 +334,9 @@ function Dashboard() {
             <button
               className="security-item security-button"
               onClick={() =>
-                handleSecurityDetail("scopes")
+                handleSecurityDetail(
+                  "scopes"
+                )
               }
             >
               ✓ Scopes protegidos
@@ -219,7 +345,9 @@ function Dashboard() {
             <button
               className="security-item security-button"
               onClick={() =>
-                handleSecurityDetail("roles")
+                handleSecurityDetail(
+                  "roles"
+                )
               }
             >
               ✓ Roles de usuario
@@ -232,14 +360,18 @@ function Dashboard() {
             </div>
           )}
 
-          {securityDetail === "entra" && (
+          {securityDetail ===
+            "entra" && (
             <div className="security-detail">
-              <h4>Microsoft Entra ID</h4>
+              <h4>
+                Microsoft Entra ID
+              </h4>
 
               <p>
-                Pedidos360 utiliza Microsoft Entra ID
-                como proveedor de identidad mediante
-                MSAL.
+                Pedidos360 utiliza
+                Microsoft Entra ID como
+                proveedor de identidad
+                mediante MSAL.
               </p>
 
               <p>
@@ -259,24 +391,33 @@ function Dashboard() {
             </div>
           )}
 
-          {securityDetail === "session" && (
+          {securityDetail ===
+            "session" && (
             <div className="security-detail">
-              <h4>Sesión autenticada</h4>
+              <h4>
+                Sesión autenticada
+              </h4>
 
               <p>
-                <strong>Nombre:</strong>{" "}
+                <strong>
+                  Nombre:
+                </strong>{" "}
                 {user?.name ||
                   "No disponible"}
               </p>
 
               <p>
-                <strong>Cuenta:</strong>{" "}
+                <strong>
+                  Cuenta:
+                </strong>{" "}
                 {user?.username ||
                   "No disponible"}
               </p>
 
               <p>
-                <strong>Estado:</strong>{" "}
+                <strong>
+                  Estado:
+                </strong>{" "}
                 Autenticado
               </p>
             </div>
@@ -290,17 +431,23 @@ function Dashboard() {
                 </h4>
 
                 <p>
-                  <strong>Issuer:</strong>{" "}
+                  <strong>
+                    Issuer:
+                  </strong>{" "}
                   {tokenClaims.iss ||
                     "No disponible"}
                 </p>
 
                 <p>
-                  <strong>Audience:</strong>{" "}
+                  <strong>
+                    Audience:
+                  </strong>{" "}
                   {Array.isArray(
                     tokenClaims.aud
                   )
-                    ? tokenClaims.aud.join(", ")
+                    ? tokenClaims.aud.join(
+                        ", "
+                      )
                     : tokenClaims.aud ||
                       "No disponible"}
                 </p>
@@ -315,20 +462,23 @@ function Dashboard() {
                 </p>
 
                 <p>
-                  <strong>Subject:</strong>{" "}
+                  <strong>
+                    Subject:
+                  </strong>{" "}
                   {tokenClaims.sub ||
                     "No disponible"}
                 </p>
 
                 <p className="security-note">
                   El token es enviado al BFF
-                  mediante el header
-                  Authorization: Bearer.
+                  mediante Authorization:
+                  Bearer.
                 </p>
               </div>
             )}
 
-          {securityDetail === "scopes" &&
+          {securityDetail ===
+              "scopes" &&
             tokenClaims && (
               <div className="security-detail">
                 <h4>
@@ -351,14 +501,15 @@ function Dashboard() {
                   </div>
                 ) : (
                   <p>
-                    No se encontraron scopes
-                    en el token.
+                    No se encontraron
+                    scopes en el token.
                   </p>
                 )}
               </div>
             )}
 
-          {securityDetail === "roles" &&
+          {securityDetail ===
+              "roles" &&
             authInfo && (
               <div className="security-detail">
                 <h4>
@@ -366,15 +517,28 @@ function Dashboard() {
                 </h4>
 
                 <p>
-                  <strong>Nombre:</strong>{" "}
+                  <strong>
+                    Nombre:
+                  </strong>{" "}
                   {authInfo.nombre ||
+                    user?.name ||
                     "No disponible"}
                 </p>
 
                 <p>
-                  <strong>Usuario:</strong>{" "}
+                  <strong>
+                    Usuario:
+                  </strong>{" "}
                   {authInfo.usuario ||
+                    user?.username ||
                     "No disponible"}
+                </p>
+
+                <p>
+                  <strong>
+                    Rol:
+                  </strong>{" "}
+                  {obtenerNombreRol()}
                 </p>
 
                 <p>
@@ -384,10 +548,9 @@ function Dashboard() {
                   </strong>
                 </p>
 
-                {authInfo.roles &&
-                authInfo.roles.length > 0 ? (
+                {roles.length > 0 ? (
                   <div className="scope-list">
-                    {authInfo.roles.map(
+                    {roles.map(
                       (rol) => (
                         <span
                           className="scope-badge"
@@ -407,14 +570,13 @@ function Dashboard() {
 
                 <p>
                   <strong>
-                    Permisos reconocidos por
-                    Spring Security:
+                    Permisos reconocidos
+                    por Spring Security:
                   </strong>
                 </p>
 
-                {authInfo.authorities &&
-                authInfo.authorities.length >
-                  0 ? (
+                {authInfo.authorities
+                  ?.length > 0 ? (
                   <div className="scope-list">
                     {authInfo.authorities.map(
                       (authority) => (
@@ -429,7 +591,8 @@ function Dashboard() {
                   </div>
                 ) : (
                   <p>
-                    No se encontraron permisos.
+                    No se encontraron
+                    permisos.
                   </p>
                 )}
 

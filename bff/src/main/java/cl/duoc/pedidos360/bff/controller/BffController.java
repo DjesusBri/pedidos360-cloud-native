@@ -4,6 +4,8 @@ import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,7 +33,6 @@ public class BffController {
         this.pedidoClientService = pedidoClientService;
     }
 
- 
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
@@ -44,7 +45,6 @@ public class BffController {
     }
 
 
-
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
         "and hasRole('ADMIN')"
@@ -55,6 +55,7 @@ public class BffController {
 
         return productoClientService.crearProducto(producto);
     }
+
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
@@ -69,6 +70,7 @@ public class BffController {
                 .actualizarProducto(id, producto);
     }
 
+  
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
         "and hasRole('ADMIN')"
@@ -81,8 +83,6 @@ public class BffController {
                 .eliminarProducto(id);
     }
 
-
-
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
         "and hasAnyRole('ADMIN', 'OPERADOR')"
@@ -92,6 +92,22 @@ public class BffController {
 
         return pedidoClientService.listarPedidos();
     }
+
+
+    @PreAuthorize(
+        "hasAuthority('SCOPE_pedidos.read') " +
+        "and hasRole('CLIENTE')"
+    )
+    @GetMapping("/pedidos/mios")
+    public String obtenerMisPedidos(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        String usuario = obtenerUsuarioDesdeJwt(jwt);
+
+        return pedidoClientService
+                .listarPedidosPorUsuario(usuario);
+    }
+
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
@@ -105,18 +121,21 @@ public class BffController {
     }
 
 
-    @PreAuthorize(
-        "hasAuthority('SCOPE_pedidos.write') " +
-        "and hasAnyRole('OPERADOR', 'CLIENTE')"
-    )
-    @PostMapping("/pedidos")
+@PreAuthorize(
+    "hasAuthority('SCOPE_pedidos.write') " +
+    "and hasAnyRole('ADMIN', 'OPERADOR', 'CLIENTE')"
+)
+@PostMapping("/pedidos")
     public ResponseEntity<String> crearPedido(
+            @AuthenticationPrincipal Jwt jwt,
             @RequestBody Map<String, Object> pedido) {
+
+        String usuario = obtenerUsuarioDesdeJwt(jwt);
+
+        pedido.put("usuario", usuario);
 
         return pedidoClientService.crearPedido(pedido);
     }
-
-  
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
@@ -129,5 +148,37 @@ public class BffController {
 
         return pedidoClientService
                 .actualizarPedido(id, pedido);
+    }
+
+    private String obtenerUsuarioDesdeJwt(Jwt jwt) {
+
+        String usuario;
+
+        usuario = jwt.getClaimAsString("preferred_username");
+
+        if (usuario != null && !usuario.isBlank()) {
+            return usuario;
+        }
+
+        usuario = jwt.getClaimAsString("upn");
+
+        if (usuario != null && !usuario.isBlank()) {
+            return usuario;
+        }
+
+        usuario = jwt.getClaimAsString("email");
+
+        if (usuario != null && !usuario.isBlank()) {
+            return usuario;
+        }
+
+        usuario = jwt.getClaimAsString("unique_name");
+
+        if (usuario != null && !usuario.isBlank()) {
+            return usuario;
+        }
+
+       
+        return jwt.getSubject();
     }
 }

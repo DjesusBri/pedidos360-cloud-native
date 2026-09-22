@@ -21,6 +21,9 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final ProductoClientService productoClientService;
+    public List<Pedido> listarPedidosPorUsuario(String usuario) {
+    return pedidoRepository.findByUsuario(usuario);
+}
 
     public PedidoService(
             PedidoRepository pedidoRepository,

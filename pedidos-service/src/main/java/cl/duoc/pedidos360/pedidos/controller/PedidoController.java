@@ -18,6 +18,7 @@ import cl.duoc.pedidos360.pedidos.dto.CrearPedidoRequest;
 import cl.duoc.pedidos360.pedidos.model.Pedido;
 import cl.duoc.pedidos360.pedidos.service.PedidoService;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/pedidos")
@@ -34,6 +35,14 @@ public class PedidoController {
     public List<Pedido> listarPedidos() {
         return pedidoService.listarPedidos();
     }
+    @GetMapping("/por-usuario")
+public ResponseEntity<List<Pedido>> listarPorUsuario(
+        @RequestParam String usuario) {
+
+    return ResponseEntity.ok(
+            pedidoService.listarPedidosPorUsuario(usuario)
+    );
+}
 
     @GetMapping("/{id}")
     public ResponseEntity<Pedido> obtenerPedido(@PathVariable Long id) {

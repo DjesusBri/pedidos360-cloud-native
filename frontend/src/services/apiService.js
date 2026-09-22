@@ -289,3 +289,32 @@ export async function getAuthInfoFromBff(
 
   return response.json();
 }
+export async function getMisPedidosFromBff(
+  instance,
+  account
+) {
+  const tokenResponse =
+    await instance.acquireTokenSilent({
+      ...loginRequest,
+      account,
+    });
+
+  const response = await fetch(
+    `${API_URL}/api/bff/pedidos/mios`,
+    {
+      method: "GET",
+      headers: {
+        Authorization:
+          `Bearer ${tokenResponse.accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Error HTTP ${response.status}`
+    );
+  }
+
+  return response.json();
+}

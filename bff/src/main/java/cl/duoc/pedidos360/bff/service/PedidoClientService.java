@@ -30,10 +30,24 @@ public class PedidoClientService {
                 .body(String.class);
     }
 
+    public String listarPedidosPorUsuario(String usuario) {
+        return restClient
+                .get()
+                .uri(
+                    pedidosServiceUrl
+                        + "/api/pedidos/por-usuario?usuario={usuario}",
+                    usuario
+                )
+                .retrieve()
+                .body(String.class);
+    }
+
     public ResponseEntity<String> obtenerPedido(Long id) {
         return restClient
                 .get()
-                .uri(pedidosServiceUrl + "/api/pedidos/" + id)
+                .uri(
+                    pedidosServiceUrl + "/api/pedidos/" + id
+                )
                 .retrieve()
                 .toEntity(String.class);
     }
@@ -56,7 +70,9 @@ public class PedidoClientService {
 
         return restClient
                 .put()
-                .uri(pedidosServiceUrl + "/api/pedidos/" + id)
+                .uri(
+                    pedidosServiceUrl + "/api/pedidos/" + id
+                )
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(pedido)
                 .retrieve()
