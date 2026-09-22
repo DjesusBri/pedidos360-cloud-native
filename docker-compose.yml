@@ -1,14 +1,22 @@
 services:
-  frontend:
-    build:
-      context: ./frontend
-      args:
-        VITE_API_URL: ${VITE_API_URL}
-    container_name: pedidos360-frontend
-    ports:
-      - "80:80"
-    depends_on:
-      - bff
+frontend:
+  build:
+    context: ./frontend
+    args:
+      VITE_API_URL: ${VITE_API_URL}
+      VITE_REDIRECT_URI: ${VITE_REDIRECT_URI}
+
+  container_name: pedidos360-frontend
+
+  ports:
+    - "80:80"
+    - "443:443"
+
+  volumes:
+    - /etc/letsencrypt:/etc/letsencrypt:ro
+
+  depends_on:
+    - bff
 
   bff:
     build:
