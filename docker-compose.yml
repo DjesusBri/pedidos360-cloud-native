@@ -1,0 +1,48 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL}
+    container_name: pedidos360-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - bff
+
+  bff:
+    build:
+      context: ./bff
+    container_name: pedidos360-bff
+    environment:
+      PRODUCTOS_SERVICE_URL: http://productos-service:8081
+      PEDIDOS_SERVICE_URL: http://pedidos-service:8082
+    ports:
+      - "8080:8080"
+    depends_on:
+      - productos-service
+      - pedidos-service
+
+  productos-service:
+    build:
+      context: ./productos-service
+    container_name: pedidos360-productos
+    environment:
+      SPRING_PROFILES_ACTIVE: rds
+      DB_URL: ${PRODUCTOS_DB_URL}
+      DB_USER: ${PRODUCTOS_DB_USER}
+      DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
+    ports:
+      - "8081:8081"
+
+  pedidos-service:
+    build:
+      context: ./pedidos-service
+    container_name: pedidos360-pedidos
+    environment:
+      SPRING_PROFILES_ACTIVE: rds
+      DB_URL: ${PEDIDOS_DB_URL}
+      DB_USER: ${PEDIDOS_DB_USER}
+      DB_PASSWORD: ${PEDIDOS_DB_PASSWORD}
+    ports:
+      - "8082:8082"
