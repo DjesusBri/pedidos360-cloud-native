@@ -257,4 +257,35 @@ export async function getPedidosFromBff(instance, account) {
   }
 
   return response.json();
+  
+}
+
+export async function getAuthInfoFromBff(
+  instance,
+  account
+) {
+  const tokenResponse =
+    await instance.acquireTokenSilent({
+      ...loginRequest,
+      account,
+    });
+
+  const response = await fetch(
+    `${API_URL}/api/bff/auth/me`,
+    {
+      method: "GET",
+      headers: {
+        Authorization:
+          `Bearer ${tokenResponse.accessToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Error HTTP ${response.status}`
+    );
+  }
+
+  return response.json();
 }
