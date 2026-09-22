@@ -23,6 +23,7 @@ public class ProductoClientService {
     }
 
     public String listarProductos() {
+
         return restClient
                 .get()
                 .uri(productosServiceUrl + "/api/productos")
@@ -30,34 +31,52 @@ public class ProductoClientService {
                 .body(String.class);
     }
 
-    public ResponseEntity<String> crearProducto(Map<String, Object> producto) {
-        return restClient
-                .post()
-                .uri(productosServiceUrl + "/api/productos")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(producto)
-                .retrieve()
-                .toEntity(String.class);
-    }
-    public ResponseEntity<String> actualizarProducto(
-        Long id,
-        Map<String, Object> producto) {
+    public ResponseEntity<String> crearProducto(
+            Map<String, Object> producto) {
 
-    return restClient
-            .put()
-            .uri(productosServiceUrl + "/api/productos/" + id)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(producto)
-            .retrieve()
-            .toEntity(String.class);
-}
+        ResponseEntity<String> respuesta =
+                restClient
+                        .post()
+                        .uri(productosServiceUrl + "/api/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(producto)
+                        .retrieve()
+                        .toEntity(String.class);
+
+        return ResponseEntity
+                .status(respuesta.getStatusCode())
+                .body(respuesta.getBody());
+    }
+
+    public ResponseEntity<String> actualizarProducto(
+            Long id,
+            Map<String, Object> producto) {
+
+        ResponseEntity<String> respuesta =
+                restClient
+                        .put()
+                        .uri(productosServiceUrl + "/api/productos/" + id)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(producto)
+                        .retrieve()
+                        .toEntity(String.class);
+
+        return ResponseEntity
+                .status(respuesta.getStatusCode())
+                .body(respuesta.getBody());
+    }
 
     public ResponseEntity<Void> eliminarProducto(Long id) {
 
-        return restClient
-                .delete()
-                .uri(productosServiceUrl + "/api/productos/" + id)
-                .retrieve()
-                .toBodilessEntity();
+        ResponseEntity<Void> respuesta =
+                restClient
+                        .delete()
+                        .uri(productosServiceUrl + "/api/productos/" + id)
+                        .retrieve()
+                        .toBodilessEntity();
+
+        return ResponseEntity
+                .status(respuesta.getStatusCode())
+                .build();
     }
 }
