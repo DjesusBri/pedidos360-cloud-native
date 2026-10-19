@@ -14,6 +14,7 @@ import Login from "./pages/Login/Login";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Productos from "./pages/productos/Productos";
 import Pedidos from "./pages/pedidos/Pedidos";
+import Catalogo from "./pages/catalogo/Catalogo";
 
 import RoleRoute from "./auth/RoleRoute";
 
@@ -47,6 +48,21 @@ function App() {
                   ]}
                 >
                   <Productos />
+                </RoleRoute>
+              }
+            />
+
+            <Route
+              path="/catalogo"
+              element={
+                <RoleRoute
+                  allowedRoles={[
+                    "ADMIN",
+                    "OPERADOR",
+                    "CLIENTE",
+                  ]}
+                >
+                  <Catalogo />
                 </RoleRoute>
               }
             />

@@ -218,6 +218,32 @@ function Dashboard() {
           tieneAlgunRol && (
             <section className="modules-grid">
 
+
+
+              <article className="module-card">
+                <div className="module-icon">
+                  🛍️
+                </div>
+
+                <h3>
+                  Catálogo
+                </h3>
+
+                <p>
+                  Consulta los productos, sus precios y el stock disponible.
+                </p>
+
+                <button
+                  onClick={() =>
+                    navigate(
+                      "/catalogo"
+                    )
+                  }
+                >
+                  Ver catálogo
+                </button>
+              </article>
+
               {esAdmin && (
                 <article className="module-card">
                   <div className="module-icon">
