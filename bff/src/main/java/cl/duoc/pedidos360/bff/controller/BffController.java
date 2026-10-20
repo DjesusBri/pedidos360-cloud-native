@@ -1,3 +1,4 @@
+
 package cl.duoc.pedidos360.bff.controller;
 
 import java.util.Map;
@@ -33,10 +34,12 @@ public class BffController {
         this.pedidoClientService = pedidoClientService;
     }
 
+    // CONSULTAR PRODUCTOS
+    // ADMIN, OPERADOR, CLIENTE y AUDITOR
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
-        "and hasAnyRole('ADMIN', 'OPERADOR', 'CLIENTE')"
+        "and hasAnyRole('ADMIN', 'OPERADOR', 'CLIENTE', 'AUDITOR')"
     )
     @GetMapping("/productos")
     public String obtenerProductos() {
@@ -44,6 +47,8 @@ public class BffController {
         return productoClientService.listarProductos();
     }
 
+    // CREAR PRODUCTO
+    // Solo ADMIN
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
@@ -56,6 +61,8 @@ public class BffController {
         return productoClientService.crearProducto(producto);
     }
 
+    // ACTUALIZAR PRODUCTO
+    // Solo ADMIN
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
@@ -70,7 +77,9 @@ public class BffController {
                 .actualizarProducto(id, producto);
     }
 
-  
+    // ELIMINAR PRODUCTO
+    // Solo ADMIN
+
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
         "and hasRole('ADMIN')"
@@ -79,13 +88,15 @@ public class BffController {
     public ResponseEntity<Void> eliminarProducto(
             @PathVariable Long id) {
 
-        return productoClientService
-                .eliminarProducto(id);
+        return productoClientService.eliminarProducto(id);
     }
+
+    // CONSULTAR TODOS LOS PEDIDOS
+    // ADMIN, OPERADOR y AUDITOR
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
-        "and hasAnyRole('ADMIN', 'OPERADOR')"
+        "and hasAnyRole('ADMIN', 'OPERADOR', 'AUDITOR')"
     )
     @GetMapping("/pedidos")
     public String obtenerPedidos() {
@@ -93,6 +104,8 @@ public class BffController {
         return pedidoClientService.listarPedidos();
     }
 
+    // CONSULTAR PEDIDOS PROPIOS
+    // Solo CLIENTE
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
@@ -108,10 +121,12 @@ public class BffController {
                 .listarPedidosPorUsuario(usuario);
     }
 
+    // CONSULTAR DETALLE DE UN PEDIDO
+    // ADMIN, OPERADOR y AUDITOR
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.read') " +
-        "and hasAnyRole('ADMIN', 'OPERADOR')"
+        "and hasAnyRole('ADMIN', 'OPERADOR', 'AUDITOR')"
     )
     @GetMapping("/pedidos/{id}")
     public ResponseEntity<String> obtenerPedido(
@@ -120,12 +135,14 @@ public class BffController {
         return pedidoClientService.obtenerPedido(id);
     }
 
+    // CREAR PEDIDO
+    // ADMIN, OPERADOR y CLIENTE
 
-@PreAuthorize(
-    "hasAuthority('SCOPE_pedidos.write') " +
-    "and hasAnyRole('ADMIN', 'OPERADOR', 'CLIENTE')"
-)
-@PostMapping("/pedidos")
+    @PreAuthorize(
+        "hasAuthority('SCOPE_pedidos.write') " +
+        "and hasAnyRole('ADMIN', 'OPERADOR', 'CLIENTE')"
+    )
+    @PostMapping("/pedidos")
     public ResponseEntity<String> crearPedido(
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody Map<String, Object> pedido) {
@@ -136,6 +153,9 @@ public class BffController {
 
         return pedidoClientService.crearPedido(pedido);
     }
+
+    // ACTUALIZAR PEDIDO
+    // ADMIN y OPERADOR
 
     @PreAuthorize(
         "hasAuthority('SCOPE_pedidos.write') " +
@@ -149,6 +169,8 @@ public class BffController {
         return pedidoClientService
                 .actualizarPedido(id, pedido);
     }
+
+    // OBTENER USUARIO AUTENTICADO
 
     private String obtenerUsuarioDesdeJwt(Jwt jwt) {
 
@@ -178,7 +200,6 @@ public class BffController {
             return usuario;
         }
 
-       
         return jwt.getSubject();
     }
 }
