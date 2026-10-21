@@ -1,3 +1,4 @@
+
 package cl.duoc.pedidos360.pedidos.service;
 
 import java.math.BigDecimal;
@@ -21,20 +22,24 @@ public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final ProductoClientService productoClientService;
-    public List<Pedido> listarPedidosPorUsuario(String usuario) {
-    return pedidoRepository.findByUsuario(usuario);
-}
+    private final PedidoEventPublisher pedidoEventPublisher;
 
     public PedidoService(
             PedidoRepository pedidoRepository,
-            ProductoClientService productoClientService) {
+            ProductoClientService productoClientService,
+            PedidoEventPublisher pedidoEventPublisher) {
 
         this.pedidoRepository = pedidoRepository;
         this.productoClientService = productoClientService;
+        this.pedidoEventPublisher = pedidoEventPublisher;
     }
 
     public List<Pedido> listarPedidos() {
         return pedidoRepository.findAll();
+    }
+
+    public List<Pedido> listarPedidosPorUsuario(String usuario) {
+        return pedidoRepository.findByUsuario(usuario);
     }
 
     public Optional<Pedido> obtenerPedidoPorId(Long id) {
@@ -101,68 +106,67 @@ public class PedidoService {
 
         pedido.setTotal(total);
 
-        return pedidoRepository.save(pedido);
+        // Guardamos primero el pedido en la base de datos.
+        Pedido pedidoGuardado = pedidoRepository.save(pedido);
+
+        // Publicamos el evento utilizando su ID generado.
+        pedidoEventPublisher.publicarPedidoCreado(
+                pedidoGuardado.getId()
+        );
+
+        return pedidoGuardado;
     }
 
     public Optional<Pedido> actualizarPedido(
-        Long id,
-        Pedido pedidoActualizado) {
+            Long id,
+            Pedido pedidoActualizado) {
 
-    return pedidoRepository.findById(id)
-            .map(pedido -> {
+        return pedidoRepository.findById(id)
+                .map(pedido -> {
 
-                String estadoActual =
-                        pedido.getEstado();
+                    String estadoActual =
+                            pedido.getEstado();
 
-                String nuevoEstado =
-                        pedidoActualizado.getEstado();
+                    String nuevoEstado =
+                            pedidoActualizado.getEstado();
 
+                    if (
+                            "CREADO".equals(estadoActual)
+                            &&
+                            "ACEPTADO".equals(nuevoEstado)
+                    ) {
 
-                if (
-                    "CREADO".equals(estadoActual)
-                    &&
-                    "ACEPTADO".equals(nuevoEstado)
-                ) {
+                        for (ItemPedido item : pedido.getItems()) {
 
+                            ProductoResponse producto =
+                                    productoClientService.obtenerProducto(
+                                            item.getProductoId()
+                                    );
 
-                    for (ItemPedido item :
-                            pedido.getItems()) {
+                            if (producto.getStock() < item.getCantidad()) {
 
-                        ProductoResponse producto =
-                                productoClientService
-                                        .obtenerProducto(
-                                                item.getProductoId()
-                                        );
+                                throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Stock insuficiente para "
+                                                + producto.getNombre()
+                                );
+                            }
+                        }
 
-                        if (
-                            producto.getStock()
-                            < item.getCantidad()
-                        ) {
+                        for (ItemPedido item : pedido.getItems()) {
 
-                            throw new ResponseStatusException(
-                                    HttpStatus.BAD_REQUEST,
-                                    "Stock insuficiente para "
-                                            + producto.getNombre()
+                            productoClientService.descontarStock(
+                                    item.getProductoId(),
+                                    item.getCantidad()
                             );
                         }
                     }
 
-                    for (ItemPedido item :
-                            pedido.getItems()) {
+                    pedido.setEstado(nuevoEstado);
 
-                        productoClientService
-                                .descontarStock(
-                                        item.getProductoId(),
-                                        item.getCantidad()
-                                );
-                    }
-                }
-
-                pedido.setEstado(nuevoEstado);
-
-                return pedidoRepository.save(pedido);
-            });
-}
+                    return pedidoRepository.save(pedido);
+                });
+    }
 
     public boolean eliminarPedido(Long id) {
 
