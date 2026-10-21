@@ -1,4 +1,5 @@
 services:
+
   frontend:
     build:
       context: ./frontend
@@ -18,6 +19,7 @@ services:
     depends_on:
       - bff
 
+
   bff:
     build:
       context: ./bff
@@ -35,6 +37,7 @@ services:
       - productos-service
       - pedidos-service
 
+
   productos-service:
     build:
       context: ./productos-service
@@ -47,8 +50,18 @@ services:
       DB_USER: ${PRODUCTOS_DB_USER}
       DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
 
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+
     ports:
       - "8081:8081"
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
 
   pedidos-service:
     build:
@@ -61,10 +74,48 @@ services:
       DB_URL: ${PEDIDOS_DB_URL}
       DB_USER: ${PEDIDOS_DB_USER}
       DB_PASSWORD: ${PEDIDOS_DB_PASSWORD}
+
       PRODUCTOS_SERVICE_URL: http://productos-service:8081
+
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
 
     ports:
       - "8082:8082"
 
     depends_on:
-      - productos-service
+      productos-service:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+
+  rabbitmq:
+    image: rabbitmq:4.2-management
+
+    container_name: pedidos360-rabbitmq
+
+    hostname: rabbitmq
+
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+volumes:
+  rabbitmq_data:
