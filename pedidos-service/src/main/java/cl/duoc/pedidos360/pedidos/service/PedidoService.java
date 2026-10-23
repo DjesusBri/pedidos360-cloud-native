@@ -17,12 +17,19 @@ import cl.duoc.pedidos360.pedidos.model.ItemPedido;
 import cl.duoc.pedidos360.pedidos.model.Pedido;
 import cl.duoc.pedidos360.pedidos.repository.PedidoRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
 public class PedidoService {
 
     private final PedidoRepository pedidoRepository;
     private final ProductoClientService productoClientService;
     private final PedidoEventPublisher pedidoEventPublisher;
+    
+    private static final Logger log =
+        LoggerFactory.getLogger(PedidoService.class);
 
     public PedidoService(
             PedidoRepository pedidoRepository,
@@ -117,6 +124,43 @@ public class PedidoService {
         return pedidoGuardado;
     }
 
+    /**
+ * Procesa el evento "pedido creado" recibido por RabbitMQ.
+ *
+ * @Transactional es necesario: el consumidor corre fuera de una peticion web,
+ * y sin transaccion pedido.getItems() (carga perezosa) lanzaria
+ * LazyInitializationException.
+ */
+@Transactional(readOnly = true)
+public void procesarPedidoCreado(Long pedidoId) {
+
+    Pedido pedido = pedidoRepository.findById(pedidoId)
+            .orElseThrow(() -> new IllegalStateException(
+                    "El pedido " + pedidoId + " no existe"));
+
+    // Idempotencia: si el mensaje llega repetido y el pedido ya avanzo, se ignora.
+    if (!"CREADO".equals(pedido.getEstado())) {
+        log.info("Pedido {} ignorado, estado actual: {}",
+                pedidoId, pedido.getEstado());
+        return;
+    }
+
+    for (ItemPedido item : pedido.getItems()) {
+
+        ProductoResponse producto =
+                productoClientService.obtenerProducto(item.getProductoId());
+
+        if (producto == null
+                || producto.getStock() < item.getCantidad()) {
+
+            log.warn("Pedido {}: stock insuficiente o producto {} inexistente",
+                    pedidoId, item.getProductoId());
+        }
+    }
+
+    log.info("Pedido {} procesado correctamente ({} items, total {})",
+            pedidoId, pedido.getItems().size(), pedido.getTotal());
+}
     public Optional<Pedido> actualizarPedido(
             Long id,
             Pedido pedidoActualizado) {
@@ -179,3 +223,5 @@ public class PedidoService {
         return true;
     }
 }
+
+
