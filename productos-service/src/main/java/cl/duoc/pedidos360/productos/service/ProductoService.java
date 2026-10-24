@@ -12,11 +12,20 @@ import org.springframework.web.server.ResponseStatusException;
 import cl.duoc.pedidos360.productos.model.Producto;
 import cl.duoc.pedidos360.productos.repository.ProductoRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class ProductoService {
 
     private final ProductoRepository productoRepository;
     private final ProductoEventPublisher productoEventPublisher;
+
+    private static final Logger log =
+        LoggerFactory.getLogger(ProductoService.class);
+
+// Stock a partir del cual se considera "bajo". Ajustalo a tu criterio.
+private static final int UMBRAL_STOCK_BAJO = 5;
 
     public ProductoService(
             ProductoRepository productoRepository,
@@ -72,7 +81,35 @@ public class ProductoService {
                     return productoGuardado;
                 });
     }
+    /**
+ * Procesa el evento "producto actualizado" recibido por RabbitMQ.
+ * Si el producto ya no existe (fue eliminado) o el stock quedo bajo,
+ * lo deja registrado en el log.
+ */
+public void procesarProductoActualizado(Long productoId) {
 
+    Optional<Producto> encontrado =
+            productoRepository.findById(productoId);
+
+    if (encontrado.isEmpty()) {
+        // Pudo eliminarse despues de publicarse el evento: no es un error.
+        log.warn("Producto {} ya no existe, evento ignorado", productoId);
+        return;
+    }
+
+    Producto producto = encontrado.get();
+
+    if (producto.getStock() <= 0) {
+        log.warn("Producto {} ({}) AGOTADO",
+                productoId, producto.getNombre());
+    } else if (producto.getStock() <= UMBRAL_STOCK_BAJO) {
+        log.warn("Producto {} ({}) con stock bajo: {}",
+                productoId, producto.getNombre(), producto.getStock());
+    }
+
+    log.info("Producto {} procesado correctamente (stock {}, precio {})",
+            productoId, producto.getStock(), producto.getPrecio());
+}
     public boolean eliminarProducto(Long id) {
 
         if (!productoRepository.existsById(id)) {
