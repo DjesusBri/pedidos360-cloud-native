@@ -1,0 +1,9 @@
+# Build Maven (no cubierto por el .gitignore raiz)
+/target/
+
+# Archivos temporales locales
+*.tmp
+*.temp
+*.swp
+*.swo
+*~

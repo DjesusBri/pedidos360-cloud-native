@@ -46,6 +46,7 @@ services:
 
     environment:
       SPRING_PROFILES_ACTIVE: rds
+
       DB_URL: ${PRODUCTOS_DB_URL}
       DB_USER: ${PRODUCTOS_DB_USER}
       DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
@@ -71,6 +72,7 @@ services:
 
     environment:
       SPRING_PROFILES_ACTIVE: rds
+
       DB_URL: ${PEDIDOS_DB_URL}
       DB_USER: ${PEDIDOS_DB_USER}
       DB_PASSWORD: ${PEDIDOS_DB_PASSWORD}
@@ -88,6 +90,26 @@ services:
     depends_on:
       productos-service:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
+
+  rabbitmq-admin-service:
+    build:
+      context: ./rabbitmq-admin-service
+
+    container_name: pedidos360-rabbitmq-admin
+
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+
+    ports:
+      - "8083:8083"
+
+    depends_on:
       rabbitmq:
         condition: service_healthy
 
