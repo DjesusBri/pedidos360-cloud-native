@@ -25,13 +25,16 @@ public class BffController {
 
     private final ProductoClientService productoClientService;
     private final PedidoClientService pedidoClientService;
+    private final cl.duoc.pedidos360.bff.service.NotificationClientService notificationClientService;
 
     public BffController(
             ProductoClientService productoClientService,
-            PedidoClientService pedidoClientService) {
+            PedidoClientService pedidoClientService,
+            cl.duoc.pedidos360.bff.service.NotificationClientService notificationClientService) {
 
         this.productoClientService = productoClientService;
         this.pedidoClientService = pedidoClientService;
+        this.notificationClientService = notificationClientService;
     }
 
     // CONSULTAR PRODUCTOS
@@ -168,6 +171,19 @@ public class BffController {
 
         return pedidoClientService
                 .actualizarPedido(id, pedido);
+    }
+
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.write') and hasAnyRole('ADMIN', 'OPERADOR')")
+    @PutMapping("/pedidos/{id}/estado")
+    public ResponseEntity<String> cambiarEstado(@PathVariable Long id, @RequestBody Map<String, Object> request) {
+        return pedidoClientService.cambiarEstado(id, request);
+    }
+
+    @PreAuthorize("hasAuthority('SCOPE_pedidos.read') and hasAnyRole('ADMIN', 'OPERADOR', 'CLIENTE', 'AUDITOR')")
+    @GetMapping("/notificaciones")
+    public String notificaciones(@AuthenticationPrincipal Jwt jwt) {
+        // Nunca acepta el usuario desde el navegador.
+        return notificationClientService.notifications(obtenerUsuarioDesdeJwt(jwt));
     }
 
     // OBTENER USUARIO AUTENTICADO

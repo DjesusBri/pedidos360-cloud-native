@@ -17,7 +17,11 @@ public class ProductoClientService {
     public ProductoClientService(
             @Value("${productos.service.url}") String productosServiceUrl) {
 
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(3000);
+        factory.setReadTimeout(10000);
         this.restClient = RestClient.builder()
+                .requestFactory(factory)
                 .baseUrl(productosServiceUrl)
                 .build();
     }
@@ -58,4 +62,12 @@ public class ProductoClientService {
             .retrieve()
             .body(ProductoResponse.class);
 }
+
+    public void descontarPedido(cl.duoc.pedidos360.pedidos.model.Pedido pedido, java.util.UUID eventId) {
+        restClient.post().uri("/internal/stock/pedidos")
+                .body(Map.of("eventId", eventId.toString(), "pedidoId", pedido.getId(),
+                        "items", pedido.getItems().stream().map(item -> Map.of(
+                                "productoId", item.getProductoId(), "cantidad", item.getCantidad())).toList()))
+                .retrieve().toBodilessEntity();
+    }
 }

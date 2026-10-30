@@ -29,6 +29,7 @@ services:
     environment:
       PRODUCTOS_SERVICE_URL: http://productos-service:8081
       PEDIDOS_SERVICE_URL: http://pedidos-service:8082
+      MESSAGING_SERVICE_URL: http://messaging-service:8084
 
     ports:
       - "8080:8080"
@@ -51,17 +52,8 @@ services:
       DB_USER: ${PRODUCTOS_DB_USER}
       DB_PASSWORD: ${PRODUCTOS_DB_PASSWORD}
 
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
-
     ports:
       - "8081:8081"
-
-    depends_on:
-      rabbitmq:
-        condition: service_healthy
 
 
   pedidos-service:
@@ -78,11 +70,7 @@ services:
       DB_PASSWORD: ${PEDIDOS_DB_PASSWORD}
 
       PRODUCTOS_SERVICE_URL: http://productos-service:8081
-
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      MESSAGING_SERVICE_URL: http://messaging-service:8084
 
     ports:
       - "8082:8082"
@@ -90,9 +78,28 @@ services:
     depends_on:
       productos-service:
         condition: service_started
+      messaging-service:
+        condition: service_started
+
+
+  messaging-service:
+    build:
+      context: ./messaging-service
+    container_name: pedidos360-messaging
+    environment:
+      SPRING_PROFILES_ACTIVE: rds
+      DB_URL: ${MESSAGING_DB_URL:-${PEDIDOS_DB_URL}}
+      DB_USER: ${MESSAGING_DB_USER:-${PEDIDOS_DB_USER}}
+      DB_PASSWORD: ${MESSAGING_DB_PASSWORD:-${PEDIDOS_DB_PASSWORD}}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+    expose:
+      - "8084"
+    depends_on:
       rabbitmq:
         condition: service_healthy
-
 
   rabbitmq-admin-service:
     build:

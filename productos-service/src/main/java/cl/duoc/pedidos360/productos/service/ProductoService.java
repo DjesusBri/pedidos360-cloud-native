@@ -19,7 +19,6 @@ import org.slf4j.LoggerFactory;
 public class ProductoService {
 
     private final ProductoRepository productoRepository;
-    private final ProductoEventPublisher productoEventPublisher;
 
     private static final Logger log =
         LoggerFactory.getLogger(ProductoService.class);
@@ -28,11 +27,9 @@ public class ProductoService {
 private static final int UMBRAL_STOCK_BAJO = 5;
 
     public ProductoService(
-            ProductoRepository productoRepository,
-            ProductoEventPublisher productoEventPublisher) {
+            ProductoRepository productoRepository) {
 
         this.productoRepository = productoRepository;
-        this.productoEventPublisher = productoEventPublisher;
     }
 
     public List<Producto> listarProductos() {
@@ -47,11 +44,12 @@ private static final int UMBRAL_STOCK_BAJO = 5;
         return productoRepository.save(producto);
     }
 
+    @Transactional
     public Optional<Producto> actualizarProducto(
             Long id,
             Producto productoActualizado) {
 
-        return productoRepository.findById(id)
+        return productoRepository.findLockedById(id)
                 .map(producto -> {
 
                     producto.setNombre(
@@ -73,8 +71,8 @@ private static final int UMBRAL_STOCK_BAJO = 5;
                     Producto productoGuardado =
                             productoRepository.save(producto);
 
-                    // Publicar evento de producto actualizado.
-                    productoEventPublisher.publicarProductoActualizado(
+                    // Conserva la observacion de stock como regla de negocio local.
+                    procesarProductoActualizado(
                             productoGuardado.getId()
                     );
 
@@ -132,7 +130,7 @@ public void procesarProductoActualizado(Long productoId) {
             );
         }
 
-        Producto producto = productoRepository.findById(id)
+        Producto producto = productoRepository.findLockedById(id)
                 .orElseThrow(() ->
                         new ResponseStatusException(
                                 HttpStatus.NOT_FOUND,

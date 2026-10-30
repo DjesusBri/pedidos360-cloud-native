@@ -92,4 +92,9 @@ public class PedidoClientService {
                 .status(respuesta.getStatusCode())
                 .body(respuesta.getBody());
     }
+
+    public ResponseEntity<String> cambiarEstado(Long id, Map<String, Object> request) {
+        return restClient.put().uri(pedidosServiceUrl + "/api/pedidos/{id}/estado", id)
+                .contentType(MediaType.APPLICATION_JSON).body(request).retrieve().toEntity(String.class);
+    }
 }

@@ -1,3 +1,4 @@
+import { errorRespuesta } from "./httpError";
 import { loginRequest } from "../auth/msalConfig";
 
 const API_URL =
@@ -317,5 +318,25 @@ export async function getMisPedidosFromBff(
     );
   }
 
+  return response.json();
+}
+
+export async function cambiarEstadoFromBff(instance, account, id, estado, eventId) {
+  const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+  const response = await fetch(`${API_URL}/api/bff/pedidos/${id}/estado`, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${token.accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ estado, eventId }),
+  });
+  if (!response.ok) throw await errorRespuesta(response);
+  return response.json();
+}
+
+export async function getNotificacionesFromBff(instance, account) {
+  const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+  const response = await fetch(`${API_URL}/api/bff/notificaciones`, {
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+  });
+  if (!response.ok) throw await errorRespuesta(response);
   return response.json();
 }

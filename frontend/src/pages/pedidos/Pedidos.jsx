@@ -1,3 +1,4 @@
+import { opcionesEstado, normalizarEstado } from "./estados";
 import {
   useEffect,
   useMemo,
@@ -12,7 +13,8 @@ import {
   getMisPedidosFromBff,
   getProductosFromBff,
   crearPedidoFromBff,
-  actualizarPedidoFromBff,
+  cambiarEstadoFromBff,
+  getNotificacionesFromBff,
 } from "../../services/apiService";
 
 import {
@@ -49,6 +51,28 @@ function Pedidos() {
     esAdmin ||
     esOperador ||
     esCliente;
+
+  const [cambiandoId, setCambiandoId] = useState(null);
+  const [notificaciones, setNotificaciones] = useState([]);
+  const [errorNotificaciones, setErrorNotificaciones] = useState("");
+
+  useEffect(() => {
+    if (!account || cargandoRol) return;
+    let activo = true;
+    let timer;
+    const consultar = async () => {
+      try {
+        const datos = await getNotificacionesFromBff(instance, account);
+        if (activo) { setNotificaciones(datos); setErrorNotificaciones(""); }
+      } catch (error) {
+        if (activo) setErrorNotificaciones(error.message);
+      } finally {
+        if (activo) timer = setTimeout(consultar, 5000);
+      }
+    };
+    consultar();
+    return () => { activo = false; clearTimeout(timer); };
+  }, [instance, account, cargandoRol]);
 
   const [pedidos, setPedidos] =
     useState([]);
@@ -384,31 +408,6 @@ function Pedidos() {
   // ESTADOS
   // =====================================================
 
-  const obtenerSiguienteEstado = (
-    estado
-  ) => {
-
-    const transiciones = {
-
-      CREADO:
-        "ACEPTADO",
-
-      ACEPTADO:
-        "EN_PREPARACIÓN",
-
-      EN_PREPARACIÓN:
-        "DESPACHADO",
-
-      DESPACHADO:
-        "ENTREGADO",
-    };
-
-    return (
-      transiciones[estado] ||
-      null
-    );
-  };
-
   const cambiarEstado = async (
     pedido,
     nuevoEstado
@@ -427,28 +426,10 @@ function Pedidos() {
       setError("");
       setMensaje("");
 
-      const pedidoActualizado = {
-
-        fecha:
-          pedido.fecha,
-
-        estado:
-          nuevoEstado,
-
-        total:
-          pedido.total,
-
-        usuario:
-          pedido.usuario,
-      };
-
-      const actualizado =
-        await actualizarPedidoFromBff(
-          instance,
-          account,
-          pedido.id,
-          pedidoActualizado
-        );
+      setCambiandoId(pedido.id);
+      const actualizado = await cambiarEstadoFromBff(
+        instance, account, pedido.id, nuevoEstado, crypto.randomUUID()
+      );
 
       setMensaje(
         `Pedido #${pedido.id} actualizado a ${nuevoEstado}.`
@@ -473,8 +454,10 @@ function Pedidos() {
       );
 
       setError(
-        "No fue posible cambiar el estado del pedido."
+        error.message || "No fue posible cambiar el estado del pedido."
       );
+    } finally {
+      setCambiandoId(null);
     }
   };
 
@@ -869,6 +852,21 @@ function Pedidos() {
           </div>
         )}
 
+        <section className="pedido-card" aria-label="Notificaciones de pedidos">
+          <h3>Notificaciones de mis pedidos</h3>
+          <p>Actualizaciones recibidas después del procesamiento de mensajería.</p>
+          {errorNotificaciones && <p role="alert">{errorNotificaciones}</p>}
+          {notificaciones.length === 0 && <p>No hay notificaciones recibidas.</p>}
+          <ul aria-live="polite">
+            {notificaciones.map((notificacion) => (
+              <li key={notificacion.id}>
+                Pedido #{notificacion.pedidoId}: {notificacion.mensaje}
+                {" — "}{formatearFecha(notificacion.processedAt)}
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* ============================================= */}
         {/* LISTADO                                       */}
         {/* ============================================= */}
@@ -952,10 +950,7 @@ function Pedidos() {
                     {pedidos.map(
                       (pedido) => {
 
-                        const siguiente =
-                          obtenerSiguienteEstado(
-                            pedido.estado
-                          );
+
 
                         return (
 
@@ -1000,18 +995,17 @@ function Pedidos() {
 
                             <td>
 
-                              <span
-                                className={`estado-badge estado-${pedido.estado
-                                  .toLowerCase()
-                                  .replace(
-                                    "_",
-                                    "-"
-                                  )}`}
+                              <select
+                                className="estado-select"
+                                aria-label={`Estado del pedido ${pedido.id}`}
+                                value={normalizarEstado(pedido.estado)}
+                                disabled={!puedeGestionar || cambiandoId !== null || opcionesEstado(pedido.estado).length === 1}
+                                onChange={(event) => cambiarEstado(pedido, event.target.value)}
                               >
-                                {
-                                  pedido.estado
-                                }
-                              </span>
+                                {opcionesEstado(pedido.estado).map((estado) => (
+                                  <option key={estado} value={estado}>{estado.replaceAll("_", " ")}</option>
+                                ))}
+                              </select>
 
                             </td>
 
@@ -1029,44 +1023,6 @@ function Pedidos() {
                                 >
                                   Ver detalle
                                 </button>
-
-                                {puedeGestionar &&
-                                  siguiente && (
-
-                                    <button
-                                      className="avanzar-btn"
-                                      onClick={() =>
-                                        cambiarEstado(
-                                          pedido,
-                                          siguiente
-                                        )
-                                      }
-                                    >
-                                      →{" "}
-                                      {
-                                        siguiente
-                                      }
-                                    </button>
-                                  )}
-
-                                {puedeGestionar &&
-                                  pedido.estado !==
-                                    "ENTREGADO" &&
-                                  pedido.estado !==
-                                    "CANCELADO" && (
-
-                                    <button
-                                      className="cancelar-btn"
-                                      onClick={() =>
-                                        cambiarEstado(
-                                          pedido,
-                                          "CANCELADO"
-                                        )
-                                      }
-                                    >
-                                      Cancelar
-                                    </button>
-                                  )}
 
                               </div>
 

@@ -5,6 +5,11 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import cl.duoc.pedidos360.pedidos.model.EstadoPedido;
+import cl.duoc.pedidos360.pedidos.model.EventoPedido;
+import cl.duoc.pedidos360.pedidos.repository.EventoPedidoRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,28 +22,26 @@ import cl.duoc.pedidos360.pedidos.model.ItemPedido;
 import cl.duoc.pedidos360.pedidos.model.Pedido;
 import cl.duoc.pedidos360.pedidos.repository.PedidoRepository;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PedidoService {
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     private final PedidoRepository pedidoRepository;
     private final ProductoClientService productoClientService;
-    private final PedidoEventPublisher pedidoEventPublisher;
+    private final EventoPedidoRepository eventos;
     
-    private static final Logger log =
-        LoggerFactory.getLogger(PedidoService.class);
 
     public PedidoService(
             PedidoRepository pedidoRepository,
             ProductoClientService productoClientService,
-            PedidoEventPublisher pedidoEventPublisher) {
+            EventoPedidoRepository eventos) {
 
         this.pedidoRepository = pedidoRepository;
         this.productoClientService = productoClientService;
-        this.pedidoEventPublisher = pedidoEventPublisher;
+        this.eventos = eventos;
     }
 
     public List<Pedido> listarPedidos() {
@@ -53,6 +56,7 @@ public class PedidoService {
         return pedidoRepository.findById(id);
     }
 
+    @Transactional
     public Pedido crearPedido(CrearPedidoRequest request) {
 
         Pedido pedido = new Pedido();
@@ -116,100 +120,45 @@ public class PedidoService {
         // Guardamos primero el pedido en la base de datos.
         Pedido pedidoGuardado = pedidoRepository.save(pedido);
 
-        // Publicamos el evento utilizando su ID generado.
-        pedidoEventPublisher.publicarPedidoCreado(
-                pedidoGuardado.getId()
-        );
+        entityManager.persist(new EventoPedido(UUID.randomUUID(), pedidoGuardado, "NUEVO"));
 
         return pedidoGuardado;
     }
 
-    /**
- * Procesa el evento "pedido creado" recibido por RabbitMQ.
- *
- * @Transactional es necesario: el consumidor corre fuera de una peticion web,
- * y sin transaccion pedido.getItems() (carga perezosa) lanzaria
- * LazyInitializationException.
- */
-@Transactional(readOnly = true)
-public void procesarPedidoCreado(Long pedidoId) {
-
-    Pedido pedido = pedidoRepository.findById(pedidoId)
-            .orElseThrow(() -> new IllegalStateException(
-                    "El pedido " + pedidoId + " no existe"));
-
-    // Idempotencia: si el mensaje llega repetido y el pedido ya avanzo, se ignora.
-    if (!"CREADO".equals(pedido.getEstado())) {
-        log.info("Pedido {} ignorado, estado actual: {}",
-                pedidoId, pedido.getEstado());
-        return;
+    @Transactional
+    public Optional<Pedido> actualizarPedido(Long id, Pedido pedidoActualizado) {
+        var destino = EstadoPedido.parse(pedidoActualizado.getEstado());
+        UUID eventId = UUID.nameUUIDFromBytes((id + ":" + destino).getBytes(StandardCharsets.UTF_8));
+        return cambiarEstado(id, destino.name(), eventId);
     }
 
-    for (ItemPedido item : pedido.getItems()) {
-
-        ProductoResponse producto =
-                productoClientService.obtenerProducto(item.getProductoId());
-
-        if (producto == null
-                || producto.getStock() < item.getCantidad()) {
-
-            log.warn("Pedido {}: stock insuficiente o producto {} inexistente",
-                    pedidoId, item.getProductoId());
-        }
-    }
-
-    log.info("Pedido {} procesado correctamente ({} items, total {})",
-            pedidoId, pedido.getItems().size(), pedido.getTotal());
-}
-    public Optional<Pedido> actualizarPedido(
-            Long id,
-            Pedido pedidoActualizado) {
-
-        return pedidoRepository.findById(id)
-                .map(pedido -> {
-
-                    String estadoActual =
-                            pedido.getEstado();
-
-                    String nuevoEstado =
-                            pedidoActualizado.getEstado();
-
-                    if (
-                            "CREADO".equals(estadoActual)
-                            &&
-                            "ACEPTADO".equals(nuevoEstado)
-                    ) {
-
-                        for (ItemPedido item : pedido.getItems()) {
-
-                            ProductoResponse producto =
-                                    productoClientService.obtenerProducto(
-                                            item.getProductoId()
-                                    );
-
-                            if (producto.getStock() < item.getCantidad()) {
-
-                                throw new ResponseStatusException(
-                                        HttpStatus.BAD_REQUEST,
-                                        "Stock insuficiente para "
-                                                + producto.getNombre()
-                                );
-                            }
-                        }
-
-                        for (ItemPedido item : pedido.getItems()) {
-
-                            productoClientService.descontarStock(
-                                    item.getProductoId(),
-                                    item.getCantidad()
-                            );
-                        }
-                    }
-
-                    pedido.setEstado(nuevoEstado);
-
-                    return pedidoRepository.save(pedido);
-                });
+    @Transactional
+    public Optional<Pedido> cambiarEstado(Long id, String estado, UUID eventId) {
+        var destino = EstadoPedido.parse(estado);
+        return pedidoRepository.findLockedById(id).map(pedido -> {
+            var repetido = eventos.findById(eventId.toString());
+            if (repetido.isPresent()) {
+                if (!repetido.get().getPedidoId().equals(id)
+                        || !repetido.get().getEstadoNuevo().equals(destino.name())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "eventId reutilizado con otros datos");
+                }
+                return pedido;
+            }
+            var anterior = EstadoPedido.parse(pedido.getEstado());
+            anterior.validarTransicion(destino);
+            if (anterior == destino) return pedido;
+            if (destino == EstadoPedido.ACEPTADO) {
+                // La identidad estable del descuento permite recuperar un timeout HTTP
+                // sin repetir efectos aunque el cliente envie un nuevo eventId.
+                UUID descuentoId = UUID.nameUUIDFromBytes(
+                        ("aceptar:" + id).getBytes(StandardCharsets.UTF_8));
+                productoClientService.descontarPedido(pedido, descuentoId);
+            }
+            pedido.setEstado(destino.name());
+            pedidoRepository.save(pedido);
+            entityManager.persist(new EventoPedido(eventId, pedido, anterior.name()));
+            return pedido;
+        });
     }
 
     public boolean eliminarPedido(Long id) {

@@ -83,4 +83,11 @@ public ResponseEntity<List<Pedido>> listarPorUsuario(
 
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{id}/estado")
+    public ResponseEntity<Pedido> cambiarEstado(@PathVariable Long id,
+            @Valid @RequestBody cl.duoc.pedidos360.pedidos.dto.CambiarEstadoRequest request) {
+        return pedidoService.cambiarEstado(id, request.estado(), request.eventId())
+                .map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
 }

@@ -493,3 +493,12 @@
   text-align: right;
 }
 }
+.estado-select {
+  padding: 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #1e3a8a;
+  max-width: 100%;
+}
+.estado-select:disabled { opacity: 0.7; }
