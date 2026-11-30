@@ -1,0 +1,10 @@
+.analytics form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-bottom: 1.5rem; }
+.analytics input, .analytics button { padding: 0.65rem 1rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.analytics button { background: #1e3a8a; color: white; cursor: pointer; }
+.analytics button:disabled { opacity: 0.6; cursor: wait; }
+.analytics .modules-grid { margin-top: 1.5rem; }
+.analytics-table { overflow-x: auto; margin: 1rem 0 2rem; }
+.analytics table { width: 100%; border-collapse: collapse; background: white; }
+.analytics th, .analytics td { text-align: left; padding: 0.8rem; border-bottom: 1px solid #e2e8f0; }
+.analytics th { color: #1e3a8a; }
+.analytics [role="alert"] { color: #b91c1c; }

@@ -50,7 +50,14 @@ jobs:
       - name: Probar y empaquetar messaging-service
         run: mvn -B -ntp -f messaging-service/pom.xml clean verify
 
-      - name: Configurar Node.js
+      - name: Probar y empaquetar audit-service
+        run: mvn -B -ntp -f audit-service/pom.xml verify
+      - name: Probar y empaquetar report-service
+        run: mvn -B -ntp -f report-service/pom.xml verify
+      - name: Probar y empaquetar kafka-admin-service
+        run: mvn -B -ntp -f kafka-admin-service/pom.xml verify
+
+      - name: Configurar Node.js para frontend
         uses: actions/setup-node@v4
         with:
           node-version: "22"

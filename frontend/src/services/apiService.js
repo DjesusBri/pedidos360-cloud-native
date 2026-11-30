@@ -4,6 +4,15 @@ import { loginRequest } from "../auth/msalConfig";
 const API_URL =
   import.meta.env.VITE_API_URL || "http://localhost:8080";
 
+export async function getAnalyticsFromBff(instance, account, path) {
+  const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+  const response = await fetch(`${API_URL}/api/bff/${path}`, {
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+  });
+  if (!response.ok) throw await errorRespuesta(response);
+  return response.json();
+}
+
 export async function callPrivateEndpoint(instance, account) {
   const tokenResponse = await instance.acquireTokenSilent({
     ...loginRequest,

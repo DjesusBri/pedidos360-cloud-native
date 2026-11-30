@@ -17,8 +17,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 @ActiveProfiles("test")
 class PedidoEstadoTests {
+    @Autowired org.springframework.test.web.servlet.MockMvc mvc;
     @Autowired PedidoService service;
     @Autowired PedidoRepository pedidos;
     @Autowired EventoPedidoRepository eventos;
@@ -41,6 +43,34 @@ class PedidoEstadoTests {
         assertEquals("CREADO", pedido.getEstado());
         verify(productos, never()).descontarPedido(any(), any());
         assertEquals(1, eventos.count());
+    }
+
+    @Test void kafkaConfirmationSurvivesStaleRabbitDispatcherSave() {
+        crear();
+        var stale = eventos.findTop50ByEnviadoFalseOrderByTimestampAsc().get(0);
+        eventos.marcarPublicadoKafka(stale.getEventId());
+        stale.marcarEnviado();
+        eventos.save(stale);
+        var fresh = eventos.findById(stale.getEventId()).orElseThrow();
+        assertTrue(fresh.isPublicadoKafka());
+        assertTrue(fresh.isEnviado());
+    }
+
+    @Test void flujoHttpDeEstadosSerializaPedidoYRespetaErrores() throws Exception {
+        var pedido = crear();
+        for (String estado : List.of("ACEPTADO", "EN_PREPARACION", "DESPACHADO", "ENTREGADO")) {
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                    .put("/api/pedidos/" + pedido.getId() + "/estado")
+                    .contentType("application/json")
+                    .content("{\"estado\":\"" + estado + "\",\"eventId\":\"" + UUID.randomUUID() + "\"}"))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.estado").value(estado));
+        }
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/api/pedidos/" + pedido.getId() + "/estado")
+                .contentType("application/json")
+                .content("{\"estado\":\"CANCELADO\",\"eventId\":\"" + UUID.randomUUID() + "\"}"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isConflict());
     }
 
     @Test void aceptarDescuentaUnaVezYRepetirEventoNoRetrocede() {

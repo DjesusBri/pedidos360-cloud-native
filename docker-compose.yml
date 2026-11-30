@@ -29,6 +29,8 @@ services:
     environment:
       PRODUCTOS_SERVICE_URL: http://productos-service:8081
       PEDIDOS_SERVICE_URL: http://pedidos-service:8082
+      AUDIT_SERVICE_URL: http://audit-service:8085
+      REPORT_SERVICE_URL: http://report-service:8086
       MESSAGING_SERVICE_URL: http://messaging-service:8084
 
     ports:
@@ -37,6 +39,8 @@ services:
     depends_on:
       - productos-service
       - pedidos-service
+      - audit-service
+      - report-service
 
 
   productos-service:
@@ -68,6 +72,7 @@ services:
       DB_URL: ${PEDIDOS_DB_URL}
       DB_USER: ${PEDIDOS_DB_USER}
       DB_PASSWORD: ${PEDIDOS_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}
 
       PRODUCTOS_SERVICE_URL: http://productos-service:8081
       MESSAGING_SERVICE_URL: http://messaging-service:8084
@@ -145,6 +150,36 @@ services:
       timeout: 5s
       retries: 5
 
+
+  audit-service:
+    build: ./audit-service
+    environment:
+      SPRING_PROFILES_ACTIVE: rds
+      DB_URL: ${AUDIT_DB_URL}
+      DB_USER: ${AUDIT_DB_USER}
+      DB_PASSWORD: ${AUDIT_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}
+    expose:
+      - "8085"
+
+  report-service:
+    build: ./report-service
+    environment:
+      SPRING_PROFILES_ACTIVE: rds
+      DB_URL: ${REPORT_DB_URL}
+      DB_USER: ${REPORT_DB_USER}
+      DB_PASSWORD: ${REPORT_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}
+    expose:
+      - "8086"
+
+  kafka-admin-service:
+    build: ./kafka-admin-service
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-localhost:9092}
+      KAFKA_PROVISION_ENABLED: ${KAFKA_PROVISION_ENABLED:-false}
+    ports:
+      - "127.0.0.1:8087:8087"
 
 volumes:
   rabbitmq_data:

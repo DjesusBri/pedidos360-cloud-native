@@ -217,6 +217,18 @@ function Dashboard() {
         {!cargandoRol &&
           tieneAlgunRol && (
             <section className="modules-grid">
+              {esAdmin && <>
+                <article className="module-card">
+                  <h3>Auditoría</h3>
+                  <p>Consulta los eventos y cambios de estado de cada pedido.</p>
+                  <button onClick={() => navigate("/audit")}>Ver auditoría</button>
+                </article>
+                <article className="module-card">
+                  <h3>Reportes</h3>
+                  <p>Consulta ventas, entregas y productos más vendidos.</p>
+                  <button onClick={() => navigate("/reports")}>Ver reportes</button>
+                </article>
+              </>}
 
 
 

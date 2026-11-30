@@ -15,6 +15,10 @@ public class EventoPedido {
     private String usuario;
     private Instant timestamp;
     private boolean enviado;
+    // Solo se actualiza mediante la consulta dedicada: un save del dispatcher
+    // HTTP con una entidad antigua no debe revertir la confirmacion Kafka.
+    @Column(nullable = false, columnDefinition = "boolean default false", updatable = false)
+    private boolean publicadoKafka;
 
     protected EventoPedido() {}
     public EventoPedido(UUID eventId, Pedido pedido, String anterior) {
@@ -33,4 +37,6 @@ public class EventoPedido {
     public Instant getTimestamp() { return timestamp; }
     public boolean isEnviado() { return enviado; }
     public void marcarEnviado() { enviado = true; }
+    public boolean isPublicadoKafka() { return publicadoKafka; }
+    public void marcarPublicadoKafka() { publicadoKafka = true; }
 }
